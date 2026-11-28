@@ -34,7 +34,8 @@ export default {
             task: "query",
             image,
             reasoning: false,
-            temperature: 0.1,
+stream: false,
+temperature: 0.1,
             max_tokens: 1200,
             question: `Identifikasi satu produk utama pada foto untuk katalog toko kelontong Indonesia.
 
