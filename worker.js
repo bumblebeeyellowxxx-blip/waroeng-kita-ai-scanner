@@ -57,9 +57,11 @@ Baca tulisan pada kemasan dengan teliti. Jangan menebak barcode, ukuran, merek, 
 
         const answer = result?.answer;
 
-        if (typeof answer !== "string" || !answer.trim()) {
-          throw new Error("AI tidak memberikan jawaban.");
-        }
+if (typeof answer !== "string" || !answer.trim()) {
+  throw new Error(
+    "Respons AI: " + JSON.stringify(result)
+  );
+}
 
         const jsonText = answer
           .replace(/```json/gi, "")
