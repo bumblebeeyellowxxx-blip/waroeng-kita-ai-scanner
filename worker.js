@@ -2,12 +2,12 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // API untuk mengenali foto produk
+    // API untuk mengenali foto produk menggunakan Cloudflare AI
     if (url.pathname === "/api/identify" && request.method === "POST") {
       try {
-        if (!env.OPENAI_API_KEY) {
+        if (!env.AI) {
           return Response.json(
-            { error: "OPENAI_API_KEY belum diatur di Cloudflare." },
+            { error: "AI Cloudflare belum terhubung. Periksa pengaturan AI binding." },
             { status: 503 }
           );
         }
@@ -25,69 +25,61 @@ export default {
           );
         }
 
-        const aiResponse = await fetch(
-          "https://api.openai.com/v1/responses",
+        const result = await env.AI.run(
+          "@cf/moondream/moondream3.1-9B-A2B",
           {
-            method: "POST",
-            headers: {
-              "Authorization": `Bearer ${env.OPENAI_API_KEY}`,
-              "Content-Type": "application/json"
-            },
-            body: JSON.stringify({
-              model: env.OPENAI_MODEL || "gpt-4.1-mini",
-              input: [{
-                role: "user",
-                content: [
-                  {
-                    type: "input_text",
-                    text: `Identifikasi produk pada foto untuk katalog toko kelontong Indonesia.
-Kembalikan JSON saja dengan format:
+            task: "query",
+            image,
+            reasoning: false,
+            temperature: 0.1,
+            max_tokens: 1200,
+            question: `Identifikasi satu produk utama pada foto untuk katalog toko kelontong Indonesia.
+
+Berikan hasil HANYA dalam format JSON valid berikut:
 {
-"name":"nama produk lengkap",
-"brand":"merek atau string kosong",
-"variant":"varian/rasa atau string kosong",
-"size":"berat/isi atau string kosong",
-"barcode":"angka barcode yang benar-benar terbaca atau string kosong",
-"category":"Sembako, Bumbu Dapur, Showcase, Minuman Sachetan, Snack, Obat-obatan, Perawatan & kebersihan, Perlengkapan rumah, atau Lainnya",
-"unit":"Pcs, Dus, Renteng, Pack, Botol, Kaleng, Sachet, Kg, atau Liter",
-"notes":"catatan ketidakpastian singkat"
+  "name": "nama produk lengkap",
+  "brand": "merek atau string kosong",
+  "variant": "varian atau rasa atau string kosong",
+  "size": "berat atau isi kemasan atau string kosong",
+  "barcode": "angka barcode jika benar-benar terbaca, selain itu string kosong",
+  "category": "Sembako, Bumbu Dapur, Showcase, Minuman Sachetan, Snack, Obat-obatan, Perawatan & kebersihan, Perlengkapan rumah, atau Lainnya",
+  "unit": "Pcs, Dus, Renteng, Pack, Botol, Kaleng, Sachet, Kg, atau Liter",
+  "notes": "catatan singkat jika ada informasi yang tidak jelas"
 }
-Jangan menebak barcode atau informasi yang tidak terlihat.`
-                  },
-                  {
-                    type: "input_image",
-                    image_url: image
-                  }
-                ]
-              }],
-              text: {
-                format: { type: "json_object" }
-              }
-            })
+
+Baca tulisan pada kemasan dengan teliti. Jangan menebak barcode, ukuran, merek, atau varian yang tidak terlihat.`
           }
         );
 
-        if (!aiResponse.ok) {
-          return Response.json(
-            { error: "Layanan AI gagal memproses foto. Periksa API key dan saldo API." },
-            { status: 502 }
-          );
+        const answer = result?.answer;
+
+        if (typeof answer !== "string" || !answer.trim()) {
+          throw new Error("AI tidak memberikan jawaban.");
         }
 
-        const result = await aiResponse.json();
-        const raw = result.output_text;
+        const jsonText = answer
+          .replace(/```json/gi, "")
+          .replace(/```/g, "")
+          .trim();
 
-        if (!raw) {
-          throw new Error("AI tidak memberikan hasil.");
+        const start = jsonText.indexOf("{");
+        const end = jsonText.lastIndexOf("}");
+
+        if (start === -1 || end === -1 || end < start) {
+          throw new Error("Jawaban AI bukan JSON.");
         }
 
-        return Response.json({
-          product: JSON.parse(raw)
-        });
+        const product = JSON.parse(
+          jsonText.slice(start, end + 1)
+        );
+
+        return Response.json({ product });
 
       } catch (error) {
         return Response.json(
-          { error: "Gagal mengenali produk. Periksa foto dan koneksi, lalu coba lagi." },
+          {
+            error: "Gagal mengenali produk. Coba foto yang lebih jelas atau periksa kuota AI Cloudflare."
+          },
           { status: 500 }
         );
       }
