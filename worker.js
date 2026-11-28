@@ -55,7 +55,7 @@ Baca tulisan pada kemasan dengan teliti. Jangan menebak barcode, ukuran, merek, 
           }
         );
 
-        const answer = result?.answer;
+        const answer = result?.result?.answer ?? result?.answer;
 
 if (typeof answer !== "string" || !answer.trim()) {
   throw new Error(
