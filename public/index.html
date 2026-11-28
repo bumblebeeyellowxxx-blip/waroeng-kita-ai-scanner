@@ -215,6 +215,7 @@ $("export").onclick=()=>{
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Waroeng_Kita_Produk.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
  
+
 // BARCODE CAMERA SCANNER
 let barcodeReader=null;
 let scannerControls=null;
@@ -222,9 +223,16 @@ let scannerActive=false;
 
 $("startScanner").onclick=async()=>{
  if(scannerActive)return;
- 
+
  try{
-  const ZXingBrowser = await import("https://esm.sh/@zxing/browser@0.2.1?bundle");
+  const ZXingBrowser=await import(
+   "https://esm.sh/@zxing/browser@0.2.1?bundle"
+  );
+
+  if(!ZXingBrowser.BrowserMultiFormatReader){
+   throw new Error("Pembaca barcode tidak ditemukan.");
+  }
+
   $("scannerBox").hidden=false;
   $("scannerStatus").hidden=false;
   $("scannerStatus").textContent="Mengaktifkan kamera...";
@@ -236,22 +244,30 @@ $("startScanner").onclick=async()=>{
    undefined,
    $("scannerVideo"),
    (result,error)=>{
-    if(!result||!scannerActive)return;
+    if(!scannerActive)return;
 
-    const code=result.getText();
+    if(result){
+     const code=result.getText();
 
-    if(!/^\d+$/.test(code))return;
+     if(/^\d+$/.test(code)){
+      $("barcode").value=code;
+      $("barcode").dispatchEvent(
+       new Event("input",{bubbles:true})
+      );
 
-    $("barcode").value=code;
-    $("barcode").dispatchEvent(new Event("input",{bubbles:true}));
+      stopBarcodeScanner();
 
-    stopBarcodeScanner();
-
-    showStatus("scannerStatus","Barcode berhasil dibaca: "+code);
+      showStatus(
+       "scannerStatus",
+       "Barcode berhasil dibaca: "+code
+      );
+     }
+    }
    }
   );
 
-  $("scannerStatus").textContent="Kamera aktif. Arahkan ke barcode produk.";
+  $("scannerStatus").textContent=
+   "Kamera aktif. Arahkan barcode ke kamera dan tunggu pembacaan.";
 
  }catch(error){
   scannerActive=false;
@@ -259,7 +275,7 @@ $("startScanner").onclick=async()=>{
 
   showStatus(
    "scannerStatus",
-   "Tidak dapat membuka kamera. Pastikan izin kamera diberikan. "+error.message,
+   "Gagal menjalankan scanner: "+error.message,
    "error"
   );
  }
@@ -275,6 +291,7 @@ function stopBarcodeScanner(){
 
  if(barcodeReader){
   barcodeReader.reset();
+  barcodeReader=null;
  }
 
  $("scannerBox").hidden=true;
@@ -284,7 +301,7 @@ $("stopScanner").onclick=()=>{
  stopBarcodeScanner();
  showStatus("scannerStatus","Kamera berhasil ditutup.");
 };
-   
+ 
 loadData();
 </script>
 </body>
