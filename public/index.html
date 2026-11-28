@@ -312,4 +312,35 @@ function renderProducts(){
  $("count").textContent="("+products.length+")";const tbody=$("rows");tbody.innerHTML="";
  if(!products.length){const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Belum ada produk.";tr.appendChild(td);tbody.appendChild(tr);return;}
  products.forEach(p=>{
-  const tr=document.createElem
+  const tr=document.createElement("tr"),td=document.createElement("td");td.colSpan=5;td.className="empty";td.textContent="Belum ada produk.";tr.appendChild(td);tbody.appendChild(tr);return;}
+ products.forEach(p=>{
+  const tr=document.createElement("tr");
+  [p.name+(p.brand?" · "+p.brand:""),p.barcode||"—",p.category||"—","Rp"+Number(p.sell||0).toLocaleString("id-ID")].forEach(value=>{const td=document.createElement("td");td.textContent=value;tr.appendChild(td);});
+  const actions=document.createElement("td");
+  const edit=document.createElement("button");edit.type="button";edit.className="btn secondary";edit.textContent="Edit";edit.style.margin="2px";edit.onclick=()=>loadProductForEdit(p.id);
+  const del=document.createElement("button");del.type="button";del.className="btn danger";del.textContent="Hapus";del.style.margin="2px";del.onclick=()=>deleteProduct(p.id);
+  actions.append(edit,del);tr.appendChild(actions);tbody.appendChild(tr);
+ });
+}
+function loadProductForEdit(id){
+ const p=products.find(x=>x.id===id);if(!p)return;editingId=id;
+ $("name").value=p.name||"";$("brand").value=p.brand||"";$("variant").value=p.variant||"";$("size").value=p.size||"";$("barcode").value=p.barcode||"";
+ $("category").value=p.category||categories[0];$("unit").value=p.unit||"Pcs";$("cost").value=p.cost??"";$("sell").value=p.sell??"";
+ $("form").querySelector('button[type="submit"]').textContent="Simpan perubahan";
+ $("form").scrollIntoView({behavior:"smooth",block:"start"});
+}
+function deleteProduct(id){if(!confirm("Hapus produk ini?"))return;products=products.filter(p=>p.id!==id);saveProducts();renderProducts();}
+$("clearAll").onclick=()=>{if(!products.length)return;if(!confirm("Hapus SEMUA produk yang tersimpan di browser ini?"))return;products=[];saveProducts();renderProducts();resetForm();};
+
+function csvEscape(value){const s=String(value??"");return '"'+s.replace(/"/g,'""')+'"';}
+$("export").onclick=()=>{
+ if(!products.length)return alert("Belum ada produk untuk diekspor.");
+ const headers=["Produk","Harga Pokok","Harga Jual","Stok","Grup Produk","Satuan","Barcode","Kode Produk","Non Stok","Merek","Varian","Berat/Isi","Kategori"];
+ const lines=[headers,...products.map(p=>[p.name,p.cost||0,p.sell||0,0,1,p.unit||"Pcs",p.barcode||"","",0,p.brand||"",p.variant||"",p.size||"",p.category||""])].map(row=>row.map(csvEscape).join(";"));
+ const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Waroeng_Kita_Produk.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
+};
+loadData();
+</script>
+</body>
+</html>
