@@ -1,4 +1,3 @@
-
 <!doctype html>
 <html lang="id">
 <head>
@@ -6,141 +5,416 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#176b50">
 <title>Waroeng Kita — AI Product Scanner</title>
+
+<!-- Barcode scanner gratis -->
+<script src="https://unpkg.com/@zxing/browser@0.2.1"></script>
+
 <style>
-:root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#18231f;background:#f4f7f5}
+:root{
+  font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;
+  color:#18231f;
+  background:#f4f7f5;
+}
 *{box-sizing:border-box}
 body{margin:0}
-header{background:#176b50;color:white;padding:20px 16px 24px}
+header{
+  background:#176b50;
+  color:white;
+  padding:20px 16px 24px;
+}
 .wrap{max-width:760px;margin:auto;padding:16px}
 h1{font-size:22px;margin:0 0 5px}
 header p{margin:0;opacity:.9;font-size:13px}
-.card{background:white;border:1px solid #e0e8e3;border-radius:16px;padding:16px;margin:0 0 14px;box-shadow:0 2px 8px #10291b08}
+.card{
+  background:white;
+  border:1px solid #e0e8e3;
+  border-radius:16px;
+  padding:16px;
+  margin:0 0 14px;
+  box-shadow:0 2px 8px #10291b08;
+}
 h2{font-size:16px;margin:0 0 12px}
 .muted{color:#63736b;font-size:12px;line-height:1.5}
-.upload{border:2px dashed #a9c7b8;border-radius:14px;padding:18px;text-align:center;background:#f8fbf9}
-input,select{width:100%;padding:11px;border:1px solid #d5dfd9;border-radius:10px;font:inherit;font-size:14px;background:white}
+.upload{
+  border:2px dashed #a9c7b8;
+  border-radius:14px;
+  padding:18px;
+  text-align:center;
+  background:#f8fbf9;
+}
+input,select{
+  width:100%;
+  padding:11px;
+  border:1px solid #d5dfd9;
+  border-radius:10px;
+  font:inherit;
+  font-size:14px;
+  background:white;
+}
 input[type=file]{border:0;padding:8px 0}
-#preview{max-width:100%;max-height:250px;display:none;margin:12px auto 0;border-radius:10px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
-label{display:block;font-size:12px;font-weight:650;margin:12px 0 5px}
-.btn{border:0;border-radius:11px;padding:12px 14px;font-weight:700;font-size:14px;cursor:pointer}
+#preview{
+  max-width:100%;
+  max-height:250px;
+  display:none;
+  margin:12px auto 0;
+  border-radius:10px;
+}
+.grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:0 10px;
+}
+label{
+  display:block;
+  font-size:12px;
+  font-weight:650;
+  margin:12px 0 5px;
+}
+.btn{
+  border:0;
+  border-radius:11px;
+  padding:12px 14px;
+  font-weight:700;
+  font-size:14px;
+  cursor:pointer;
+}
 .btn:disabled{opacity:.55;cursor:not-allowed}
 .primary{background:#176b50;color:white}
 .secondary{background:#e9f2ed;color:#17583f}
 .danger{background:#fcebea;color:#a3312a}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}
+.actions{
+  display:flex;
+  gap:8px;
+  flex-wrap:wrap;
+  margin-top:14px;
+}
 .actions .btn{flex:1}
-.note{background:#fff8e8;border:1px solid #f1dfb5;border-radius:12px;padding:12px;font-size:12px;line-height:1.5}
-.status{padding:10px;border-radius:10px;background:#eef5f0;font-size:12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{
+  background:#fff8e8;
+  border:1px solid #f1dfb5;
+  border-radius:12px;
+  padding:12px;
+  font-size:12px;
+  line-height:1.5;
+}
+.status{
+  padding:10px;
+  border-radius:10px;
+  background:#eef5f0;
+  font-size:12px;
+  margin-top:10px;
+  white-space:pre-wrap;
+  overflow-wrap:anywhere;
+}
 .status.err{background:#fff0ee;color:#92382f}
+.status.success{background:#e8f5ed;color:#176b50}
 .tablewrap{overflow:auto}
 table{width:100%;border-collapse:collapse;font-size:12px}
-th,td{text-align:left;padding:9px 6px;border-bottom:1px solid #edf1ee;vertical-align:top}
+th,td{
+  text-align:left;
+  padding:9px 6px;
+  border-bottom:1px solid #edf1ee;
+  vertical-align:top;
+}
 th{color:#52645a}
 .empty{text-align:center;padding:18px;color:#718078}
 .category-list{display:grid;gap:8px;margin-top:12px}
-.category-item{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:9px;border:1px solid #e5ece7;border-radius:10px;font-size:13px}
+.category-item{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:8px;
+  padding:9px;
+  border:1px solid #e5ece7;
+  border-radius:10px;
+  font-size:13px;
+}
 .category-item span{overflow-wrap:anywhere}
 .category-buttons{display:flex;gap:5px;flex-shrink:0}
 .category-buttons button{padding:7px 9px;font-size:12px}
-footer{text-align:center;color:#718078;font-size:11px;padding:8px 16px 28px}
-@media(max-width:480px){.wrap{padding:12px}.card{padding:14px}}
+#barcodeVideo{
+  display:none;
+  width:100%;
+  max-height:260px;
+  margin-top:10px;
+  border-radius:12px;
+  background:#111;
+}
+.price-info{
+  background:#eef5f0;
+  padding:11px;
+  border-radius:10px;
+  font-size:12px;
+  line-height:1.6;
+  margin-top:10px;
+}
+footer{
+  text-align:center;
+  color:#718078;
+  font-size:11px;
+  padding:8px 16px 28px;
+}
+@media(max-width:480px){
+  .wrap{padding:12px}
+  .card{padding:14px}
+}
 </style>
 </head>
+
 <body>
 
 <header>
 <div class="wrap">
 <h1>Waroeng Kita</h1>
-<p>AI Product Scanner · Pengenalan foto otomatis & ekspor CSV</p>
+<p>AI Product Scanner · Pengenalan foto, barcode otomatis & rekomendasi harga</p>
 </div>
 </header>
 
 <main class="wrap">
 
+<!-- 1. FOTO PRODUK -->
 <section class="card">
 <h2>1. Pindai foto produk</h2>
+
 <div class="upload">
 <b>Ambil foto / pilih gambar</b>
-<div class="muted">Foto bagian depan kemasan. Untuk barcode, ambil foto sisi barcode yang fokus dan tidak silau.</div>
+<div class="muted">
+Foto bagian depan kemasan untuk mengenali produk.
+Jika ingin membaca barcode dari foto, pastikan barcode terlihat jelas.
+</div>
+
 <input id="photo" type="file" accept="image/*" capture="environment">
+
 <img id="preview" alt="Pratinjau produk">
 </div>
+
 <div class="actions">
-<button class="btn primary" id="scan">Kenali produk dengan AI</button>
-<button class="btn secondary" id="clearPhoto">Ganti foto</button>
+<button class="btn primary" id="scan" type="button">
+Kenali produk dengan AI
+</button>
+
+<button class="btn secondary" id="clearPhoto" type="button">
+Ganti foto
+</button>
 </div>
+
 <div id="status" class="status" hidden></div>
-<p class="muted">Foto produk dikirim ke Cloudflare Workers AI untuk dianalisis. Jangan unggah dokumen pribadi.</p>
+
+<p class="muted">
+Pengenalan produk menggunakan Cloudflare Workers AI.
+Pembacaan barcode menggunakan ZXing.
+</p>
 </section>
 
+<!-- 2. KATEGORI -->
 <section class="card">
 <h2>2. Kelola kategori produk</h2>
-<p class="muted">Tambahkan kategori sesuai jenis barang di toko. Kategori tersimpan di browser ini.</p>
+
+<p class="muted">
+Tambahkan kategori sesuai jenis barang di toko.
+Kategori tersimpan di browser ini.
+</p>
+
 <label for="newCategory">Nama kategori baru</label>
-<input id="newCategory" maxlength="50" placeholder="Contoh: Frozen Food">
+<input id="newCategory" maxlength="50"
+placeholder="Contoh: Frozen Food">
+
 <div class="actions">
-<button class="btn primary" id="addCategory" type="button">Tambah kategori</button>
+<button class="btn primary" id="addCategory" type="button">
+Tambah kategori
+</button>
 </div>
+
 <div id="categoryStatus" class="status" hidden></div>
 <div id="categoryList" class="category-list"></div>
 </section>
 
+<!-- 3. FORM PRODUK -->
 <section class="card">
 <h2>3. Periksa dan koreksi hasil AI</h2>
+
 <form id="form">
+
 <label>Nama produk *</label>
 <input id="name" required placeholder="Nama produk lengkap">
+
 <div class="grid">
-<div><label>Merek</label><input id="brand"></div>
-<div><label>Varian / rasa</label><input id="variant"></div>
-<div><label>Berat / isi</label><input id="size"></div>
-<div><label>Barcode</label><input id="barcode" inputmode="numeric"></div>
-<div><label>Kategori</label><select id="category"></select></div>
+
+<div>
+<label>Merek</label>
+<input id="brand">
+</div>
+
+<div>
+<label>Varian / rasa</label>
+<input id="variant">
+</div>
+
+<div>
+<label>Berat / isi</label>
+<input id="size">
+</div>
+
+<div>
+<label>Barcode</label>
+<input id="barcode" inputmode="numeric"
+placeholder="Hasil scan atau isi manual">
+</div>
+
+<div>
+<label>Kategori</label>
+<select id="category"></select>
+</div>
+
 <div>
 <label>Satuan</label>
 <select id="unit">
-<option>Pcs</option><option>Dus</option><option>Renteng</option>
-<option>Pack</option><option>Botol</option><option>Kaleng</option>
-<option>Sachet</option><option>Kg</option><option>Liter</option>
+<option>Pcs</option>
+<option>Dus</option>
+<option>Renteng</option>
+<option>Pack</option>
+<option>Botol</option>
+<option>Kaleng</option>
+<option>Sachet</option>
+<option>Kg</option>
+<option>Liter</option>
 </select>
 </div>
+
 </div>
-<div class="grid">
-<div><label>Harga modal (Rp)</label><input id="cost" type="number" min="0" step="1"></div>
-<div><label>Harga jual rekomendasi (Rp)</label><input id="sell" type="number" min="0" step="500" readonly></div>
-</div>
-<p class="muted">Margin kotor 15%, dibulatkan ke atas ke kelipatan Rp500. Isi harga modal untuk menghitung harga jual.</p>
+
+<!-- BARCODE CAMERA -->
+<div class="price-info">
+<b>Pemindai barcode kamera</b>
+<p class="muted">
+Arahkan kamera belakang HP ke barcode produk.
+Sistem akan membaca nomor barcode dan memeriksa digit validasinya.
+</p>
+
 <div class="actions">
-<button class="btn primary" type="submit">Simpan produk</button>
-<button class="btn secondary" type="button" id="reset">Kosongkan form</button>
+<button class="btn primary" type="button" id="startBarcode">
+Scan Barcode dengan Kamera
+</button>
+
+<button class="btn danger" type="button" id="stopBarcode" hidden>
+Tutup Kamera
+</button>
 </div>
+
+<video id="barcodeVideo" muted playsinline></video>
+
+<div id="barcodeStatus" class="muted"></div>
+</div>
+
+<!-- HARGA -->
+<div class="grid">
+
+<div>
+<label>Harga modal (Rp)</label>
+<input id="cost" type="number" min="0" step="1"
+placeholder="Contoh: 10000">
+</div>
+
+<div>
+<label>Harga jual rekomendasi / manual (Rp)</label>
+<input id="sell" type="number" min="0" step="500"
+placeholder="Harga jual">
+</div>
+
+</div>
+
+<div class="price-info">
+<b>Pengaturan rekomendasi harga</b><br>
+Target margin kotor: 15%.<br>
+Pembulatan: ke atas kelipatan Rp500.<br>
+Harga jual dapat Anda ubah sendiri setelah rekomendasi muncul.
+<div id="priceStatus" class="muted"></div>
+</div>
+
+<div class="actions">
+<button class="btn primary" type="submit">
+Simpan produk
+</button>
+
+<button class="btn secondary" type="button" id="reset">
+Kosongkan form
+</button>
+</div>
+
 </form>
 </section>
 
+<!-- 4. DAFTAR PRODUK -->
 <section class="card">
-<h2>4. Daftar produk <span id="count" class="muted">(0)</span></h2>
+<h2>
+4. Daftar produk
+<span id="count" class="muted">(0)</span>
+</h2>
+
 <div class="tablewrap">
 <table>
-<thead><tr><th>Produk</th><th>Barcode</th><th>Kategori</th><th>Harga jual</th><th></th></tr></thead>
-<tbody id="rows"><tr><td colspan="5" class="empty">Belum ada produk.</td></tr></tbody>
+<thead>
+<tr>
+<th>Produk</th>
+<th>Barcode</th>
+<th>Kategori</th>
+<th>Harga jual</th>
+<th></th>
+</tr>
+</thead>
+
+<tbody id="rows">
+<tr>
+<td colspan="5" class="empty">Belum ada produk.</td>
+</tr>
+</tbody>
 </table>
 </div>
+
 <div class="actions">
-<button class="btn primary" id="export">Ekspor CSV</button>
-<button class="btn danger" id="clearAll">Hapus semua</button>
+<button class="btn primary" id="export" type="button">
+Ekspor CSV
+</button>
+
+<button class="btn danger" id="clearAll" type="button">
+Hapus semua
+</button>
 </div>
-<p class="muted">CSV berisi Produk, Harga Pokok, Harga Jual, Stok, Grup Produk, Satuan, Barcode, Kode Produk, Non Stok, Merek, Varian, Berat/Isi, dan Kategori. Stok awal 0; Grup Produk 1; Non Stok 0.</p>
+
+<p class="muted">
+CSV berisi Produk, Harga Pokok, Harga Jual, Stok,
+Grup Produk, Satuan, Barcode, Kode Produk, Non Stok,
+Merek, Varian, Berat/Isi, dan Kategori.
+Stok awal 0; Grup Produk 1; Non Stok 0.
+</p>
 </section>
 
+<!-- 5. KONEKSI -->
 <section class="card">
-<h2>Pengaturan koneksi</h2>
-<p class="muted">Aplikasi menggunakan Cloudflare Workers dan Cloudflare Workers AI. Tidak memerlukan OpenAI API Key atau server Node.js. Penggunaan AI mengikuti kuota Cloudflare yang tersedia.</p>
+<h2>5. Pengaturan koneksi</h2>
+
+<p class="muted">
+Pengenalan nama produk menggunakan Cloudflare Workers AI.
+Barcode menggunakan pustaka ZXing gratis.
+Aplikasi tidak membutuhkan OpenAI API Key.
+Penggunaan AI mengikuti kuota Cloudflare yang tersedia.
+</p>
+
+<div class="note">
+<b>Catatan:</b>
+Pemindai barcode memerlukan koneksi internet untuk memuat pustaka
+dan akses kamera melalui HTTPS. Barcode yang tidak berhasil dibaca
+tidak akan dibuat atau ditebak oleh AI.
+</div>
 </section>
+
 </main>
+
 <footer>Waroeng Kita · AI Product Scanner</footer>
 
 <script>
+"use strict";
+
 const $ = id => document.getElementById(id);
 
 const PRODUCT_KEY = "waroeng_kita_products_v1";
@@ -162,17 +436,31 @@ let products = [];
 let categories = [...DEFAULT_CATEGORIES];
 let imageData = null;
 
+let barcodeReader = null;
+let barcodeControls = null;
+let scanningBarcode = false;
+
+let lastRecommendedPrice = "";
+
+// =====================================
+// STATUS
+// =====================================
+
 function status(message,error=false){
   $("status").hidden=false;
   $("status").textContent=message;
-  $("status").className="status"+(error?" err":"");
+  $("status").className="status"+(error?" err":" success");
 }
 
 function categoryStatus(message,error=false){
   $("categoryStatus").hidden=false;
   $("categoryStatus").textContent=message;
-  $("categoryStatus").className="status"+(error?" err":"");
+  $("categoryStatus").className="status"+(error?" err":" success");
 }
+
+// =====================================
+// PENYIMPANAN
+// =====================================
 
 function saveProducts(){
   try{
@@ -191,26 +479,47 @@ function saveCategories(){
 }
 
 function loadData(){
+
   try{
-    const p=JSON.parse(localStorage.getItem(PRODUCT_KEY)||"[]");
+    const p=JSON.parse(
+      localStorage.getItem(PRODUCT_KEY)||"[]"
+    );
+
     products=Array.isArray(p)?p:[];
-  }catch{products=[];}
+  }catch{
+    products=[];
+  }
 
   try{
-    const c=JSON.parse(localStorage.getItem(CATEGORY_KEY)||"null");
-    categories=Array.isArray(c)&&c.length
-      ? [...new Set([...DEFAULT_CATEGORIES,...c])]
-      : [...DEFAULT_CATEGORIES];
-  }catch{categories=[...DEFAULT_CATEGORIES];}
+    const c=JSON.parse(
+      localStorage.getItem(CATEGORY_KEY)||"null"
+    );
 
-  saveCategories();
+    categories=Array.isArray(c)
+      ? [...new Set(c.filter(x=>typeof x==="string"&&x.trim()))]
+      : [...DEFAULT_CATEGORIES];
+
+    if(categories.length===0){
+      categories=[...DEFAULT_CATEGORIES];
+    }
+
+  }catch{
+    categories=[...DEFAULT_CATEGORIES];
+  }
+
   renderCategories();
   render();
 }
 
+// =====================================
+// KATEGORI
+// =====================================
+
 function renderCategories(){
+
   const select=$("category");
   const previous=select.value;
+
   select.innerHTML="";
 
   categories.forEach(category=>{
@@ -220,12 +529,15 @@ function renderCategories(){
     select.appendChild(option);
   });
 
-  if(categories.includes(previous))select.value=previous;
+  if(categories.includes(previous)){
+    select.value=previous;
+  }
 
   const list=$("categoryList");
   list.innerHTML="";
 
   categories.forEach(category=>{
+
     const item=document.createElement("div");
     item.className="category-item";
 
@@ -238,11 +550,13 @@ function renderCategories(){
     const edit=document.createElement("button");
     edit.className="btn secondary";
     edit.textContent="Edit";
+    edit.type="button";
     edit.onclick=()=>editCategory(category);
 
     const remove=document.createElement("button");
     remove.className="btn danger";
     remove.textContent="Hapus";
+    remove.type="button";
     remove.onclick=()=>deleteCategory(category);
 
     buttons.append(edit,remove);
@@ -252,48 +566,82 @@ function renderCategories(){
 }
 
 function addCategory(){
+
   const name=$("newCategory").value.trim();
-  if(!name)return categoryStatus("Masukkan nama kategori terlebih dahulu.",true);
+
+  if(!name){
+    return categoryStatus(
+      "Masukkan nama kategori terlebih dahulu.",true
+    );
+  }
 
   if(categories.some(c=>c.toLowerCase()===name.toLowerCase())){
-    return categoryStatus("Kategori tersebut sudah tersedia.",true);
+    return categoryStatus(
+      "Kategori tersebut sudah tersedia.",true
+    );
   }
 
   categories.push(name);
+
   saveCategories();
   renderCategories();
+
   $("category").value=name;
   $("newCategory").value="";
+
   categoryStatus("Kategori "+name+" berhasil ditambahkan.");
 }
 
 function editCategory(oldName){
-  const newName=prompt("Masukkan nama kategori baru:",oldName);
+
+  const newName=prompt(
+    "Masukkan nama kategori baru:",oldName
+  );
+
   if(newName===null)return;
 
   const clean=newName.trim();
-  if(!clean)return alert("Nama kategori tidak boleh kosong.");
 
-  if(categories.some(c=>c.toLowerCase()===clean.toLowerCase()&&c!==oldName)){
+  if(!clean){
+    return alert("Nama kategori tidak boleh kosong.");
+  }
+
+  if(categories.some(
+    c=>c.toLowerCase()===clean.toLowerCase()&&c!==oldName
+  )){
     return alert("Nama kategori tersebut sudah tersedia.");
   }
 
-  categories=categories.map(c=>c===oldName?clean:c);
-  products=products.map(p=>p.category===oldName?{...p,category:clean}:p);
+  categories=categories.map(
+    c=>c===oldName?clean:c
+  );
+
+  products=products.map(p=>
+    p.category===oldName
+      ? {...p,category:clean}
+      : p
+  );
 
   saveCategories();
   saveProducts();
+
   renderCategories();
   render();
-  if($("category").value===oldName)$("category").value=clean;
+
+  $("category").value=clean;
+
   categoryStatus("Kategori berhasil diubah.");
 }
 
 function deleteCategory(name){
+
   const used=products.some(p=>p.category===name);
 
   if(used){
-    return alert("Kategori ini masih digunakan oleh produk. Edit atau pindahkan kategori produk terlebih dahulu.");
+    return alert(
+      "Kategori ini masih digunakan oleh produk. " +
+      "Pindahkan produk ke kategori lain terlebih dahulu."
+    );
   }
 
   if(categories.length<=1){
@@ -303,8 +651,10 @@ function deleteCategory(name){
   if(!confirm('Hapus kategori "'+name+'"?'))return;
 
   categories=categories.filter(c=>c!==name);
+
   saveCategories();
   renderCategories();
+
   categoryStatus("Kategori berhasil dihapus.");
 }
 
@@ -317,17 +667,123 @@ $("newCategory").addEventListener("keydown",event=>{
   }
 });
 
+// =====================================
+// FOTO PRODUK
+// =====================================
+
 function fileToDataUrl(file){
+
   return new Promise((resolve,reject)=>{
+
     const reader=new FileReader();
+
     reader.onload=()=>resolve(reader.result);
-    reader.onerror=()=>reject(new Error("Gagal membaca foto."));
+
+    reader.onerror=()=>reject(
+      new Error("Gagal membaca foto.")
+    );
+
     reader.readAsDataURL(file);
   });
 }
 
+// =====================================
+// VALIDASI BARCODE
+// EAN-13, EAN-8, UPC-A
+// =====================================
+
+function validBarcode(code){
+
+  if(!/^\d+$/.test(code))return false;
+
+  if(code.length===13){
+
+    const sum=[...code.slice(0,12)]
+      .reduce((total,digit,i)=>
+        total+Number(digit)*(i%2===0?1:3),0);
+
+    return (10-sum%10)%10===Number(code[12]);
+  }
+
+  if(code.length===8){
+
+    const sum=[...code.slice(0,7)]
+      .reduce((total,digit,i)=>
+        total+Number(digit)*(i%2===0?3:1),0);
+
+    return (10-sum%10)%10===Number(code[7]);
+  }
+
+  if(code.length===12){
+
+    const sum=[...code.slice(0,11)]
+      .reduce((total,digit,i)=>
+        total+Number(digit)*(i%2===0?3:1),0);
+
+    return (10-sum%10)%10===Number(code[11]);
+  }
+
+  return false;
+}
+
+function acceptBarcode(code){
+
+  const clean=String(code||"").trim();
+
+  if(!validBarcode(clean)){
+    $("barcodeStatus").textContent=
+      "Barcode terbaca tetapi tidak lolos validasi. Coba pindai ulang.";
+    return false;
+  }
+
+  $("barcode").value=clean;
+
+  $("barcodeStatus").textContent=
+    "Barcode berhasil dibaca dan lolos validasi: "+clean;
+
+  return true;
+}
+
+// =====================================
+// BACA BARCODE DARI FOTO
+// =====================================
+
+async function scanBarcodeFromPhoto(){
+
+  if(!window.ZXingBrowser){
+    $("barcodeStatus").textContent=
+      "Pustaka barcode belum tersedia. Gunakan scan kamera.";
+    return;
+  }
+
+  try{
+
+    const reader=new ZXingBrowser.BrowserMultiFormatReader();
+
+    const result=await reader.decodeFromImageElement(
+      $("preview")
+    );
+
+    const code=result.getText();
+
+    if(acceptBarcode(code)){
+      $("barcodeStatus").textContent=
+        "Barcode berhasil ditemukan dari foto produk.";
+    }
+
+  }catch(error){
+
+    $("barcodeStatus").textContent=
+      "Barcode tidak ditemukan pada foto. " +
+      "Anda dapat memotret bagian barcode secara terpisah " +
+      "atau menggunakan kamera pemindai.";
+  }
+}
+
 $("photo").onchange=async event=>{
+
   const file=event.target.files[0];
+
   if(!file)return;
 
   if(!file.type.startsWith("image/")){
@@ -335,33 +791,159 @@ $("photo").onchange=async event=>{
   }
 
   try{
+
     imageData=await fileToDataUrl(file);
+
     $("preview").src=imageData;
     $("preview").style.display="block";
+
     $("status").hidden=true;
-  }catch(error){status(error.message,true);}
+
+    $("barcodeStatus").textContent=
+      "Mencoba membaca barcode dari foto...";
+
+    $("preview").onload=()=>{
+      scanBarcodeFromPhoto();
+    };
+
+  }catch(error){
+
+    status(error.message,true);
+  }
 };
 
 $("clearPhoto").onclick=()=>{
+
   $("photo").value="";
   imageData=null;
+
   $("preview").src="";
   $("preview").style.display="none";
+  $("preview").onload=null;
+
   $("status").hidden=true;
+  $("barcodeStatus").textContent="";
 };
 
-$("scan").onclick=async()=>{
-  if(!imageData)return status("Ambil atau pilih foto produk terlebih dahulu.",true);
+// =====================================
+// SCAN BARCODE KAMERA
+// =====================================
 
-  const button=$("scan");
-  button.disabled=true;
-  button.textContent="Sedang mengenali…";
-  status("Mengirim foto dan kategori ke Cloudflare AI. Mohon tunggu…");
+async function stopBarcode(){
+
+  if(barcodeControls){
+
+    barcodeControls.stop();
+    barcodeControls=null;
+  }
+
+  scanningBarcode=false;
+
+  $("barcodeVideo").style.display="none";
+  $("startBarcode").disabled=false;
+  $("stopBarcode").hidden=true;
+}
+
+$("startBarcode").onclick=async()=>{
+
+  if(scanningBarcode)return;
 
   try{
+
+    if(!window.ZXingBrowser){
+      throw new Error(
+        "Pustaka barcode belum berhasil dimuat. Periksa internet."
+      );
+    }
+
+    barcodeReader=
+      new ZXingBrowser.BrowserMultiFormatReader();
+
+    const video=$("barcodeVideo");
+
+    video.style.display="block";
+
+    $("startBarcode").disabled=true;
+    $("stopBarcode").hidden=false;
+
+    scanningBarcode=true;
+
+    $("barcodeStatus").textContent=
+      "Arahkan kamera belakang HP ke barcode produk.";
+
+    barcodeControls=
+      await barcodeReader.decodeFromVideoDevice(
+        undefined,
+        video,
+        (result,error,controls)=>{
+
+          if(!result)return;
+
+          const code=result.getText();
+
+          if(acceptBarcode(code)){
+
+            $("barcodeStatus").textContent=
+              "Pemindaian berhasil: "+code;
+
+            controls.stop();
+
+            barcodeControls=null;
+            scanningBarcode=false;
+
+            video.style.display="none";
+            $("startBarcode").disabled=false;
+            $("stopBarcode").hidden=true;
+          }
+        }
+      );
+
+  }catch(error){
+
+    scanningBarcode=false;
+
+    $("barcodeVideo").style.display="none";
+    $("startBarcode").disabled=false;
+    $("stopBarcode").hidden=true;
+
+    $("barcodeStatus").textContent=
+      "Gagal membuka kamera: "+error.message+
+      ". Pastikan izin kamera diberikan dan situs menggunakan HTTPS.";
+  }
+};
+
+$("stopBarcode").onclick=stopBarcode;
+
+// =====================================
+// PENGENALAN PRODUK AI
+// =====================================
+
+$("scan").onclick=async()=>{
+
+  if(!imageData){
+    return status(
+      "Ambil atau pilih foto produk terlebih dahulu.",true
+    );
+  }
+
+  const button=$("scan");
+
+  button.disabled=true;
+  button.textContent="Sedang mengenali…";
+
+  status(
+    "Mengirim foto dan kategori ke Cloudflare AI. Mohon tunggu…"
+  );
+
+  try{
+
     const response=await fetch("/api/identify",{
       method:"POST",
-      headers:{"Content-Type":"application/json"},
+
+      headers:{
+        "Content-Type":"application/json"
+      },
+
       body:JSON.stringify({
         image:imageData,
         categories:categories
@@ -369,153 +951,34 @@ $("scan").onclick=async()=>{
     });
 
     let result;
-    try{result=await response.json();}
-    catch{throw new Error("Server tidak mengirim jawaban JSON. HTTP "+response.status);}
+
+    try{
+      result=await response.json();
+    }catch{
+      throw new Error(
+        "Server tidak mengirim jawaban JSON. HTTP "+
+        response.status
+      );
+    }
 
     if(!response.ok){
-      throw new Error((result.error||"Pengenalan produk gagal.")+
+
+      throw new Error(
+        (result.error||"Pengenalan produk gagal.")+
         (result.detail?" Detail: "+result.detail:"")+
-        " (HTTP "+response.status+")");
+        " (HTTP "+response.status+")"
+      );
     }
 
     const product=result.product;
-    if(!product||!product.name)throw new Error("AI tidak menghasilkan nama produk yang valid.");
+
+    if(!product||!product.name){
+      throw new Error(
+        "AI tidak menghasilkan nama produk yang valid."
+      );
+    }
 
     $("name").value=product.name||"";
     $("brand").value=product.brand||"";
     $("variant").value=product.variant||"";
-    $("size").value=product.size||"";
-    $("barcode").value=product.barcode||"";
-
-    if(categories.includes(product.category)){
-      $("category").value=product.category;
-    }else{
-      $("category").value="Lainnya";
-      if(product.category){
-        categoryStatus("AI menyarankan kategori '"+product.category+"'. Jika diperlukan, tambahkan kategori tersebut secara manual.");
-      }
-    }
-
-    if(product.unit)$("unit").value=product.unit;
-
-    status("Pengenalan selesai. Periksa kembali hasil AI sebelum menyimpan."+
-      (product.notes?"\nCatatan AI: "+product.notes:""));
-
-  }catch(error){
-    status(error.message||"Terjadi kesalahan.",true);
-  }finally{
-    button.disabled=false;
-    button.textContent="Kenali produk dengan AI";
-  }
-};
-
-function calculatePrice(){
-  const cost=Number($("cost").value);
-  $("sell").value=cost>0?Math.ceil((cost/0.85)/500)*500:"";
-}
-$("cost").oninput=calculatePrice;
-
-$("form").onsubmit=event=>{
-  event.preventDefault();
-
-  const product={
-    name:$("name").value.trim(),
-    brand:$("brand").value.trim(),
-    variant:$("variant").value.trim(),
-    size:$("size").value.trim(),
-    barcode:$("barcode").value.trim(),
-    category:$("category").value,
-    unit:$("unit").value,
-    cost:$("cost").value||0,
-    sell:$("sell").value||0
-  };
-
-  if(!product.name)return status("Nama produk wajib diisi.",true);
-
-  products.push(product);
-  saveProducts();
-  render();
-  $("form").reset();
-  status("Produk berhasil disimpan.");
-};
-
-$("reset").onclick=()=>$("form").reset();
-
-function render(){
-  $("count").textContent="("+products.length+")";
-  $("rows").innerHTML="";
-
-  if(!products.length){
-    $("rows").innerHTML='<tr><td colspan="5" class="empty">Belum ada produk.</td></tr>';
-    return;
-  }
-
-  products.forEach((product,index)=>{
-    const row=document.createElement("tr");
-
-    [product.name,product.barcode||"—",product.category,
-      product.sell?Number(product.sell).toLocaleString("id-ID"):"—"
-    ].forEach(value=>{
-      const cell=document.createElement("td");
-      cell.textContent=value;
-      row.appendChild(cell);
-    });
-
-    const action=document.createElement("td");
-    const del=document.createElement("button");
-    del.className="btn danger";
-    del.textContent="Hapus";
-    del.onclick=()=>{
-      products.splice(index,1);
-      saveProducts();
-      render();
-    };
-    action.appendChild(del);
-    row.appendChild(action);
-    $("rows").appendChild(row);
-  });
-}
-
-function escapeCsv(value){
-  return '"'+String(value??"").replace(/"/g,'""')+'"';
-}
-
-function makeCsv(){
-  const headers=[
-    "Produk","Harga Pokok","Harga Jual","Stok","Grup Produk",
-    "Satuan","Barcode","Kode Produk","Non Stok","Merek",
-    "Varian","Berat/Isi","Kategori"
-  ];
-
-  const rows=products.map(p=>[
-    p.name,p.cost,p.sell,0,1,p.unit,p.barcode,"",0,
-    p.brand,p.variant,p.size,p.category
-  ]);
-
-  return [headers,...rows].map(row=>row.map(escapeCsv).join(";")).join("\r\n");
-}
-
-$("export").onclick=()=>{
-  if(!products.length)return alert("Belum ada produk.");
-
-  const blob=new Blob(["\ufeff"+makeCsv()],{type:"text/csv;charset=utf-8"});
-  const url=URL.createObjectURL(blob);
-  const link=document.createElement("a");
-  link.href=url;
-  link.download="waroeng_kita_produk.csv";
-  link.click();
-  setTimeout(()=>URL.revokeObjectURL(url),1000);
-};
-
-$("clearAll").onclick=()=>{
-  if(confirm("Hapus semua produk dari daftar?")){
-    products=[];
-    saveProducts();
-    render();
-  }
-};
-
-loadData();
-</script>
-</body>
-</html>
+    $("size").value=produ
