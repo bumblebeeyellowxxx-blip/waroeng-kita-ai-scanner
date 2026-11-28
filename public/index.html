@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#176b50">
 <title>Waroeng Kita — AI Product Scanner</title>
 <style>
+ <script src="https://unpkg.com/@zxing/browser@0.2.1/umd/index.min.js"></script>
 :root{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:#18231f;background:#f4f7f5}
 *{box-sizing:border-box}body{margin:0}header{background:#176b50;color:white;padding:20px 16px 24px}
 .wrap{max-width:760px;margin:auto;padding:16px}h1{font-size:22px;margin:0 0 5px}header p{margin:0;opacity:.9;font-size:13px}
@@ -53,7 +54,22 @@ footer{text-align:center;color:#718078;font-size:11px;padding:8px 16px 28px}
 <div class="grid">
 <div><label>Merek</label><input id="brand"></div><div><label>Varian / rasa</label><input id="variant"></div>
 <div><label>Berat / isi</label><input id="size"></div>
-<div><label>Barcode</label><input id="barcode" inputmode="numeric" autocomplete="off" placeholder="Ketik atau scan dengan scanner fisik"></div>
+<div>
+<label>Barcode</label>
+<input id="barcode" inputmode="numeric" autocomplete="off" placeholder="Ketik atau scan barcode">
+
+<button class="btn secondary" type="button" id="startScanner" style="width:100%;margin-top:8px">
+📷 Scan Barcode dengan Kamera
+</button>
+
+<div id="scannerBox" hidden style="margin-top:10px">
+<video id="scannerVideo" autoplay muted playsinline style="width:100%;border-radius:12px;background:#000"></video>
+<p class="muted">Arahkan kamera ke barcode produk.</p>
+<button class="btn danger" type="button" id="stopScanner" style="width:100%">Tutup Kamera</button>
+</div>
+
+<div id="scannerStatus" class="status" hidden></div>
+</div>
 <div><label>Kategori</label><select id="category"></select></div>
 <div><label>Satuan</label><select id="unit"><option>Pcs</option><option>Dus</option><option>Renteng</option><option>Pack</option><option>Botol</option><option>Kaleng</option><option>Sachet</option><option>Kg</option><option>Liter</option></select></div>
 </div>
@@ -198,6 +214,81 @@ $("export").onclick=()=>{
  const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Waroeng_Kita_Produk.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
+ 
+// BARCODE CAMERA SCANNER
+let barcodeReader=null;
+let scannerControls=null;
+let scannerActive=false;
+
+$("startScanner").onclick=async()=>{
+ if(scannerActive)return;
+
+ if(!window.ZXingBrowser){
+  showStatus("scannerStatus","Library scanner gagal dimuat. Periksa koneksi internet.","error");
+  return;
+ }
+
+ try{
+  $("scannerBox").hidden=false;
+  $("scannerStatus").hidden=false;
+  $("scannerStatus").textContent="Mengaktifkan kamera...";
+
+  barcodeReader=new ZXingBrowser.BrowserMultiFormatReader();
+  scannerActive=true;
+
+  scannerControls=await barcodeReader.decodeFromVideoDevice(
+   undefined,
+   $("scannerVideo"),
+   (result,error)=>{
+    if(!result||!scannerActive)return;
+
+    const code=result.getText();
+
+    if(!/^\d+$/.test(code))return;
+
+    $("barcode").value=code;
+    $("barcode").dispatchEvent(new Event("input",{bubbles:true}));
+
+    stopBarcodeScanner();
+
+    showStatus("scannerStatus","Barcode berhasil dibaca: "+code);
+   }
+  );
+
+  $("scannerStatus").textContent="Kamera aktif. Arahkan ke barcode produk.";
+
+ }catch(error){
+  scannerActive=false;
+  $("scannerBox").hidden=true;
+
+  showStatus(
+   "scannerStatus",
+   "Tidak dapat membuka kamera. Pastikan izin kamera diberikan. "+error.message,
+   "error"
+  );
+ }
+};
+
+function stopBarcodeScanner(){
+ scannerActive=false;
+
+ if(scannerControls){
+  scannerControls.stop();
+  scannerControls=null;
+ }
+
+ if(barcodeReader){
+  barcodeReader.reset();
+ }
+
+ $("scannerBox").hidden=true;
+}
+
+$("stopScanner").onclick=()=>{
+ stopBarcodeScanner();
+ showStatus("scannerStatus","Kamera berhasil ditutup.");
+};
+   
 loadData();
 </script>
 </body>
