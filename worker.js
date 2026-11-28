@@ -20,9 +20,12 @@ export default {
           !image.startsWith("data:image/")
         ) {
           return Response.json(
-            { error: "Foto produk tidak valid." },
-            { status: 400 }
-          );
+  {
+    error: "Gagal mengenali produk.",
+    detail: error.message || String(error)
+  },
+  { status: 500 }
+);
         }
 
         const result = await env.AI.run(
@@ -77,11 +80,12 @@ Baca tulisan pada kemasan dengan teliti. Jangan menebak barcode, ukuran, merek, 
 
       } catch (error) {
         return Response.json(
-          {
-            error: "Gagal mengenali produk. Coba foto yang lebih jelas atau periksa kuota AI Cloudflare."
-          },
-          { status: 500 }
-        );
+  {
+    error: "Gagal mengenali produk.",
+    detail: error.message || String(error)
+  },
+  { status: 500 }
+);
       }
     }
 
