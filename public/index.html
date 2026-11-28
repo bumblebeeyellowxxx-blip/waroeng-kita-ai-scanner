@@ -214,93 +214,117 @@ $("export").onclick=()=>{
  const blob=new Blob(["\uFEFF"+lines.join("\r\n")],{type:"text/csv;charset=utf-8"});
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Waroeng_Kita_Produk.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
+
  
-
 // BARCODE CAMERA SCANNER
-let barcodeReader=null;
-let scannerControls=null;
-let scannerActive=false;
+let barcodeReader = null;
+let scannerControls = null;
+let scannerActive = false;
 
-$("startScanner").onclick=async()=>{
- if(scannerActive)return;
+$("startScanner").onclick = async () => {
+  if (scannerActive) return;
 
- try{
-  const ZXingBrowser=await import(
-   "https://esm.sh/@zxing/browser@0.2.1?bundle"
-  );
+  try {
+    const ZXingBrowser = await import(
+      "https://esm.sh/@zxing/browser@0.2.1?bundle"
+    );
 
-  if(!ZXingBrowser.BrowserMultiFormatReader){
-   throw new Error("Pembaca barcode tidak ditemukan.");
+    const ZXing = await import(
+      "https://esm.sh/@zxing/library@0.21.3?bundle"
+    );
+
+    const hints = new Map();
+    hints.set(
+      ZXing.DecodeHintType.POSSIBLE_FORMATS,
+      [
+        ZXing.BarcodeFormat.EAN_13,
+        ZXing.BarcodeFormat.EAN_8,
+        ZXing.BarcodeFormat.UPC_A,
+        ZXing.BarcodeFormat.UPC_E,
+        ZXing.BarcodeFormat.CODE_128,
+        ZXing.BarcodeFormat.CODE_39
+      ]
+    );
+
+    hints.set(
+      ZXing.DecodeHintType.TRY_HARDER,
+      true
+    );
+
+    barcodeReader =
+      new ZXingBrowser.BrowserMultiFormatReader(
+        hints,
+        100
+      );
+
+    $("scannerBox").hidden = false;
+    $("scannerStatus").hidden = false;
+    $("scannerStatus").textContent =
+      "Memulai pemindaian barcode...";
+
+    scannerActive = true;
+
+    scannerControls =
+      await barcodeReader.decodeFromVideoDevice(
+        undefined,
+        $("scannerVideo"),
+        (result, error) => {
+          if (!scannerActive || !result) return;
+
+          const code = result.getText();
+
+          if (!/^\d{8,14}$/.test(code)) return;
+
+          $("barcode").value = code;
+          $("barcode").dispatchEvent(
+            new Event("input", { bubbles: true })
+          );
+
+          stopBarcodeScanner();
+
+          showStatus(
+            "scannerStatus",
+            "Barcode berhasil dibaca: " + code
+          );
+        }
+      );
+
+    $("scannerStatus").textContent =
+      "Scanner aktif. Arahkan barcode ke kamera.";
+
+  } catch (error) {
+    scannerActive = false;
+    $("scannerBox").hidden = true;
+
+    showStatus(
+      "scannerStatus",
+      "Scanner gagal: " + error.message,
+      "error"
+    );
+  }
+};
+
+function stopBarcodeScanner() {
+  scannerActive = false;
+
+  if (scannerControls) {
+    scannerControls.stop();
+    scannerControls = null;
   }
 
-  $("scannerBox").hidden=false;
-  $("scannerStatus").hidden=false;
-  $("scannerStatus").textContent="Mengaktifkan kamera...";
+  if (barcodeReader) {
+    barcodeReader.reset();
+    barcodeReader = null;
+  }
 
-  barcodeReader=new ZXingBrowser.BrowserMultiFormatReader();
-  scannerActive=true;
-
-  scannerControls=await barcodeReader.decodeFromVideoDevice(
-   undefined,
-   $("scannerVideo"),
-   (result,error)=>{
-    if(!scannerActive)return;
-
-    if(result){
-     const code=result.getText();
-
-     if(/^\d+$/.test(code)){
-      $("barcode").value=code;
-      $("barcode").dispatchEvent(
-       new Event("input",{bubbles:true})
-      );
-
-      stopBarcodeScanner();
-
-      showStatus(
-       "scannerStatus",
-       "Barcode berhasil dibaca: "+code
-      );
-     }
-    }
-   }
-  );
-
-  $("scannerStatus").textContent=
-   "Kamera aktif. Arahkan barcode ke kamera dan tunggu pembacaan.";
-
- }catch(error){
-  scannerActive=false;
-  $("scannerBox").hidden=true;
-
-  showStatus(
-   "scannerStatus",
-   "Gagal menjalankan scanner: "+error.message,
-   "error"
-  );
- }
-};
-
-function stopBarcodeScanner(){
- scannerActive=false;
-
- if(scannerControls){
-  scannerControls.stop();
-  scannerControls=null;
- }
-
- if(barcodeReader){
-  barcodeReader.reset();
-  barcodeReader=null;
- }
-
- $("scannerBox").hidden=true;
+  $("scannerBox").hidden = true;
 }
 
-$("stopScanner").onclick=()=>{
- stopBarcodeScanner();
- showStatus("scannerStatus","Kamera berhasil ditutup.");
+$("stopScanner").onclick = () => {
+  stopBarcodeScanner();
+  showStatus("scannerStatus", "Kamera berhasil ditutup.");
 };
+ 
  
 loadData();
 </script>
