@@ -222,13 +222,9 @@ let scannerActive=false;
 
 $("startScanner").onclick=async()=>{
  if(scannerActive)return;
-
- if(!window.ZXingBrowser){
-  showStatus("scannerStatus","Library scanner gagal dimuat. Periksa koneksi internet.","error");
-  return;
- }
-
+ 
  try{
+  const ZXingBrowser = await import("https://esm.sh/@zxing/browser@0.2.1?bundle");
   $("scannerBox").hidden=false;
   $("scannerStatus").hidden=false;
   $("scannerStatus").textContent="Mengaktifkan kamera...";
