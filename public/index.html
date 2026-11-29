@@ -215,39 +215,120 @@ $("export").onclick=()=>{
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Waroeng_Kita_Produk.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
 
+/* BARCODE CAMERA SCANNER - ORIGINAL */
 
-
-let cameraStream = null;
+let barcodeReader = null;
+let scannerControls = null;
+let scannerActive = false;
 
 $("startScanner").onclick = async () => {
+  if (scannerActive) return;
+
   try {
     $("scannerBox").hidden = false;
     $("scannerStatus").hidden = false;
-    $("scannerStatus").textContent = "Membuka kamera...";
+    $("scannerStatus").textContent = "Memulai kamera...";
 
-    cameraStream = await navigator.mediaDevices.getUserMedia({
-      video: { facingMode: "environment" },
-      audio: false
-    });
+    scannerActive = true;
 
-    $("scannerVideo").srcObject = cameraStream;
-    await $("scannerVideo").play();
+    const ZXingBrowser = await import(
+      "https://esm.sh/@zxing/browser@0.2.1?bundle"
+    );
 
-    $("scannerStatus").textContent = "Kamera berhasil dibuka.";
-  } catch (e) {
-    $("scannerStatus").textContent = "Gagal: " + e.message;
+    const ZXing = await import(
+      "https://esm.sh/@zxing/library@0.21.3?bundle"
+    );
+
+    const hints = new Map();
+
+    hints.set(
+      ZXing.DecodeHintType.POSSIBLE_FORMATS,
+      [
+        ZXing.BarcodeFormat.EAN_13,
+        ZXing.BarcodeFormat.EAN_8,
+        ZXing.BarcodeFormat.UPC_A,
+        ZXing.BarcodeFormat.UPC_E,
+        ZXing.BarcodeFormat.CODE_128,
+        ZXing.BarcodeFormat.CODE_39
+      ]
+    );
+
+    hints.set(
+      ZXing.DecodeHintType.TRY_HARDER,
+      true
+    );
+
+    barcodeReader =
+      new ZXingBrowser.BrowserMultiFormatReader(
+        hints,
+        100
+      );
+
+    scannerControls =
+      await barcodeReader.decodeFromVideoDevice(
+        undefined,
+        $("scannerVideo"),
+        (result, error) => {
+          if (!scannerActive || !result) return;
+
+          const code = result.getText().trim();
+
+          if (!/^\d{8,14}$/.test(code)) return;
+
+          $("barcode").value = code;
+
+          $("barcode").dispatchEvent(
+            new Event("input", { bubbles: true })
+          );
+
+          stopBarcodeScanner();
+
+          showStatus(
+            "scannerStatus",
+            "Barcode berhasil dibaca: " + code
+          );
+        }
+      );
+
+    $("scannerStatus").textContent =
+      "Scanner aktif. Arahkan barcode ke kamera.";
+
+  } catch (error) {
+    stopBarcodeScanner();
+
+    showStatus(
+      "scannerStatus",
+      "Scanner gagal: " + error.message,
+      "error"
+    );
   }
 };
+
+function stopBarcodeScanner() {
+  scannerActive = false;
+
+  if (scannerControls) {
+    scannerControls.stop();
+    scannerControls = null;
+  }
+
+  if (barcodeReader) {
+    barcodeReader.reset();
+    barcodeReader = null;
+  }
+
+  $("scannerBox").hidden = true;
+}
 
 $("stopScanner").onclick = () => {
-  if (cameraStream) {
-    cameraStream.getTracks().forEach(track => track.stop());
-    cameraStream = null;
-  }
+  stopBarcodeScanner();
 
-  $("scannerVideo").srcObject = null;
-  $("scannerBox").hidden = true;
+  showStatus(
+    "scannerStatus",
+    "Kamera berhasil ditutup."
+  );
 };
+   
 
    
    
