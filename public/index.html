@@ -215,22 +215,41 @@ $("export").onclick=()=>{
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Waroeng_Kita_Produk.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
 
-/* BARCODE CAMERA SCANNER - ORIGINAL */
+
+/* BARCODE CAMERA SCANNER - CAMERA + ZXING */
 
 let barcodeReader = null;
 let scannerControls = null;
 let scannerActive = false;
+let cameraStream = null;
 
 $("startScanner").onclick = async () => {
   if (scannerActive) return;
 
-  try {
-    $("scannerBox").hidden = false;
-    $("scannerStatus").hidden = false;
-    $("scannerStatus").textContent = "Memulai kamera...";
+  const video = $("scannerVideo");
 
+  try {
     scannerActive = true;
 
+    $("scannerBox").hidden = false;
+    $("scannerStatus").hidden = false;
+    $("scannerStatus").textContent = "Membuka kamera...";
+
+    // Buka kamera secara langsung
+    cameraStream = await navigator.mediaDevices.getUserMedia({
+      video: {
+        facingMode: { ideal: "environment" }
+      },
+      audio: false
+    });
+
+    video.srcObject = cameraStream;
+    await video.play();
+
+    $("scannerStatus").textContent =
+      "Kamera aktif. Memuat pembaca barcode...";
+
+    // Muat ZXing
     const ZXingBrowser = await import(
       "https://esm.sh/@zxing/browser@0.2.1?bundle"
     );
@@ -239,6 +258,9 @@ $("startScanner").onclick = async () => {
       "https://esm.sh/@zxing/library@0.21.3?bundle"
     );
 
+    if (!scannerActive) return;
+
+    // Format barcode produk
     const hints = new Map();
 
     hints.set(
@@ -264,10 +286,11 @@ $("startScanner").onclick = async () => {
         100
       );
 
+    // Baca dari aliran kamera yang sudah terbuka
     scannerControls =
-      await barcodeReader.decodeFromVideoDevice(
-        undefined,
-        $("scannerVideo"),
+      await barcodeReader.decodeFromStream(
+        cameraStream,
+        video,
         (result, error) => {
           if (!scannerActive || !result) return;
 
@@ -290,8 +313,10 @@ $("startScanner").onclick = async () => {
         }
       );
 
-    $("scannerStatus").textContent =
-      "Scanner aktif. Arahkan barcode ke kamera.";
+    if (scannerActive) {
+      $("scannerStatus").textContent =
+        "Scanner aktif. Arahkan barcode ke kamera.";
+    }
 
   } catch (error) {
     stopBarcodeScanner();
@@ -317,6 +342,12 @@ function stopBarcodeScanner() {
     barcodeReader = null;
   }
 
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(track => track.stop());
+    cameraStream = null;
+  }
+
+  $("scannerVideo").srcObject = null;
   $("scannerBox").hidden = true;
 }
 
@@ -328,9 +359,7 @@ $("stopScanner").onclick = () => {
     "Kamera berhasil ditutup."
   );
 };
-   
-
-   
+ 
    
 loadData();
 </script>
