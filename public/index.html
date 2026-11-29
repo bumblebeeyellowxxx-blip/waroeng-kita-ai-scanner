@@ -221,6 +221,27 @@ $("export").onclick=()=>{
 let barcodeReader = null;
 let scannerControls = null;
 let scannerActive = false;
+"startScanner").onclick = async () => {
+  alert("Tombol scanner berhasil ditekan!");
+
+$(
+  if (scannerActive) return;
+
+  const video = $("scannerVideo");
+
+  try {
+    $("scannerBox").hidden = false;
+    $("scannerStatus").hidden = false;
+    $("scannerStatus").textContent = "Memulai kamera...";
+
+    scannerActive = true;
+
+    const ZXingBrowser = await import(
+      "https://esm.sh/@zxing/browser@0.2.1?bundle"
+    );
+
+    const ZXing = await import(
+      "https://esm.sh/@zxing/library@0.21.3?bundle"
 
 $("startScanner").onclick = async () => {
   alert("Tombol scanner berhasil ditekan!");
@@ -260,7 +281,10 @@ $("startScanner").onclick = async () => {
       ]
     );
 
-    hints.set(ZXing.DecodeHintType.TRY_HARDER, true);
+    hints.set(
+      ZXing.DecodeHintType.TRY_HARDER,
+      true
+    );
 
     barcodeReader =
       new ZXingBrowser.BrowserMultiFormatReader(
@@ -268,35 +292,14 @@ $("startScanner").onclick = async () => {
         100
       );
 
-    
-scannerControls =
-  await barcodeReader.decodeFromVideoDevice(
-    { facingMode: "environment" },
-    video,
-    (result, error) => {
-  if (!scannerActive || !result) return;
-
-  const code = result.getText().trim();
-
-  if (!/^\d{8,14}$/.test(code)) return;
-
-  $("barcode").value = code;
-
-  $("barcode").dispatchEvent(
-    new Event("input", { bubbles: true })
-  );
-
-  stopBarcodeScanner();
-
-  showStatus(
-    "scannerStatus",
-    "Barcode berhasil dibaca: " + code
-  );
-    }
-   
+    scannerControls =
+      await barcodeReader.decodeFromVideoDevice(
+        { facingMode: "environment" },
+        video,
+        (result, error) => {
           if (!scannerActive || !result) return;
 
-          const code = result.getText();
+          const code = result.getText().trim();
 
           if (!/^\d{8,14}$/.test(code)) return;
 
@@ -358,8 +361,6 @@ $("stopScanner").onclick = () => {
     "Kamera berhasil ditutup."
   );
 };
- 
-
    
 loadData();
 </script>
