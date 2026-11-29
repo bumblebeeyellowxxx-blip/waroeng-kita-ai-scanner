@@ -223,6 +223,8 @@ let scannerControls = null;
 let scannerActive = false;
 
 $("startScanner").onclick = async () => {
+  alert("Tombol scanner berhasil ditekan!");
+
   if (scannerActive) return;
 
   const video = $("scannerVideo");
