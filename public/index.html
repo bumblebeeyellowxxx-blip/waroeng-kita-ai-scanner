@@ -363,9 +363,26 @@ let scannerControls = null;
 let scannerActive = false;
 
 $("startScanner").onclick = async () => {
+
+/* BARCODE CAMERA SCANNER - RESTORED */
+
+let barcodeReader = null;
+let scannerControls = null;
+let scannerActive = false;
+
+$("startScanner").onclick = async () => {
   if (scannerActive) return;
 
+  const video = $("scannerVideo");
+
   try {
+    $("scannerBox").hidden = false;
+    $("scannerStatus").hidden = false;
+    $("scannerStatus").textContent =
+      "Memulai kamera...";
+
+    scannerActive = true;
+
     const ZXingBrowser = await import(
       "https://esm.sh/@zxing/browser@0.2.1?bundle"
     );
@@ -373,6 +390,8 @@ $("startScanner").onclick = async () => {
     const ZXing = await import(
       "https://esm.sh/@zxing/library@0.21.3?bundle"
     );
+
+    if (!scannerActive) return;
 
     const hints = new Map();
 
@@ -399,18 +418,10 @@ $("startScanner").onclick = async () => {
         100
       );
 
-    $("scannerBox").hidden = false;
-    $("scannerStatus").hidden = false;
-
-    $("scannerStatus").textContent =
-      "Memulai pemindaian barcode...";
-
-    scannerActive = true;
-
     scannerControls =
       await barcodeReader.decodeFromVideoDevice(
         undefined,
-        $("scannerVideo"),
+        video,
         (result, error) => {
           if (!scannerActive || !result) return;
 
@@ -433,12 +444,16 @@ $("startScanner").onclick = async () => {
         }
       );
 
+    if (!scannerActive) {
+      stopBarcodeScanner();
+      return;
+    }
+
     $("scannerStatus").textContent =
       "Scanner aktif. Arahkan barcode ke kamera.";
 
   } catch (error) {
-    scannerActive = false;
-    $("scannerBox").hidden = true;
+    stopBarcodeScanner();
 
     showStatus(
       "scannerStatus",
@@ -472,6 +487,7 @@ $("stopScanner").onclick = () => {
     "Kamera berhasil ditutup."
   );
 };
+ 
    
 loadData();
 </script>
