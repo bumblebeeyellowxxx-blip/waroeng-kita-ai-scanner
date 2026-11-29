@@ -215,8 +215,7 @@ $("export").onclick=()=>{
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Waroeng_Kita_Produk.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
 
-
-/* BARCODE CAMERA SCANNER - CAMERA + ZXING */
+/* BARCODE CAMERA SCANNER - FIX ZXING */
 
 let barcodeReader = null;
 let scannerControls = null;
@@ -235,7 +234,7 @@ $("startScanner").onclick = async () => {
     $("scannerStatus").hidden = false;
     $("scannerStatus").textContent = "Membuka kamera...";
 
-    // Buka kamera secara langsung
+    // 1. Buka kamera
     cameraStream = await navigator.mediaDevices.getUserMedia({
       video: {
         facingMode: { ideal: "environment" }
@@ -246,72 +245,44 @@ $("startScanner").onclick = async () => {
     video.srcObject = cameraStream;
     await video.play();
 
-    $("scannerStatus").textContent =
-      "Kamera aktif. Memuat pembaca barcode...";
+    // 2. Muat ZXing
+    $("scannerStatus").textContent = "Memuat pembaca barcode...";
 
-    // Muat ZXing
     const ZXingBrowser = await import(
       "https://esm.sh/@zxing/browser@0.2.1?bundle"
     );
 
-    const ZXing = await import(
-      "https://esm.sh/@zxing/library@0.21.3?bundle"
-    );
-
     if (!scannerActive) return;
 
-    // Format barcode produk
-    const hints = new Map();
-
-    hints.set(
-      ZXing.DecodeHintType.POSSIBLE_FORMATS,
-      [
-        ZXing.BarcodeFormat.EAN_13,
-        ZXing.BarcodeFormat.EAN_8,
-        ZXing.BarcodeFormat.UPC_A,
-        ZXing.BarcodeFormat.UPC_E,
-        ZXing.BarcodeFormat.CODE_128,
-        ZXing.BarcodeFormat.CODE_39
-      ]
-    );
-
-    hints.set(
-      ZXing.DecodeHintType.TRY_HARDER,
-      true
-    );
-
+    // 3. Gunakan pembaca multi-format bawaan
     barcodeReader =
-      new ZXingBrowser.BrowserMultiFormatReader(
-        hints,
-        100
-      );
+      new ZXingBrowser.BrowserMultiFormatReader();
 
-    // Baca dari aliran kamera yang sudah terbuka
-    scannerControls =
-      await barcodeReader.decodeFromStream(
-        cameraStream,
-        video,
-        (result, error) => {
-          if (!scannerActive || !result) return;
+    // 4. Mulai membaca stream kamera
+    scannerControls = await barcodeReader.decodeFromStream(
+      cameraStream,
+      video,
+      (result, error) => {
+        if (!scannerActive || !result) return;
 
-          const code = result.getText().trim();
+        const code = result.getText().trim();
 
-          if (!/^\d{8,14}$/.test(code)) return;
+        if (!/^\d{8,14}$/.test(code)) return;
 
-          $("barcode").value = code;
+        $("barcode").value = code;
 
-          $("barcode").dispatchEvent(
-            new Event("input", { bubbles: true })
-          );
+        $("barcode").dispatchEvent(
+          new Event("input", { bubbles: true })
+        );
 
-          stopBarcodeScanner();
+        stopBarcodeScanner();
 
-          showStatus(
-            "scannerStatus",
-            "Barcode berhasil dibaca: " + code
-          );
-        }
-      );
+        showStatus(
+          "scannerStatus",
+          "Barcode berhasil dibaca: " + code
+        );
+      }
+    );
 
     if (scannerActive) {
       $("scannerStatus").textContent =
@@ -359,7 +330,7 @@ $("stopScanner").onclick = () => {
     "Kamera berhasil ditutup."
   );
 };
- 
+   
    
 loadData();
 </script>
