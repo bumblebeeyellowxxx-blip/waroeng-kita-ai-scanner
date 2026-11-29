@@ -274,31 +274,25 @@ scannerControls =
     { facingMode: "environment" },
     video,
     (result, error) => {
-  if (!scannerActive) return;
+  if (!scannerActive || !result) return;
 
-  if (!result) return;
+  const code = result.getText().trim();
 
-  $("scannerStatus").textContent =
-    "Barcode terdeteksi: " + result.getText();
+  if (!/^\d{8,14}$/.test(code)) return;
 
-  return;
+  $("barcode").value = code;
 
-      if (!/^\d{8,14}$/.test(code)) return;
-
-      $("barcode").value = code;
-
-      $("barcode").dispatchEvent(
-        new Event("input", { bubbles: true })
-      );
-
-      stopBarcodeScanner();
-
-      showStatus(
-        "scannerStatus",
-        "Barcode berhasil dibaca: " + code
-      );
-    }
+  $("barcode").dispatchEvent(
+    new Event("input", { bubbles: true })
   );
+
+  stopBarcodeScanner();
+
+  showStatus(
+    "scannerStatus",
+    "Barcode berhasil dibaca: " + code
+  );
+    }
    
           if (!scannerActive || !result) return;
 
