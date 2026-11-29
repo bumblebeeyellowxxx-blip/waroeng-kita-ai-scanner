@@ -274,9 +274,14 @@ scannerControls =
     { facingMode: "environment" },
     video,
     (result, error) => {
-      if (!scannerActive || !result) return;
+  if (!scannerActive) return;
 
-      const code = result.getText().trim();
+  if (!result) return;
+
+  $("scannerStatus").textContent =
+    "Barcode terdeteksi: " + result.getText();
+
+  return;
 
       if (!/^\d{8,14}$/.test(code)) return;
 
