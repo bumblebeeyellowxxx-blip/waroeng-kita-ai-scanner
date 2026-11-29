@@ -356,34 +356,14 @@ $("startScanner").onclick = async () => {
     $("scannerStatus").textContent =
       "Scanner aktif. Arahkan barcode ke kamera.";
 
-  } catch (error) {
-    scannerActive = false;
 
-    if (scannerControls) {
-      scannerControls.stop();
-      scannerControls = null;
-    }
-
-    if (barcodeReader) {
-
- // BARCODE CAMERA SCANNER - CAMERA STABILITY FIX
-
+// BARCODE CAMERA SCANNER
 let barcodeReader = null;
 let scannerControls = null;
 let scannerActive = false;
-let scannerProcessing = false;
 
 $("startScanner").onclick = async () => {
   if (scannerActive) return;
-
-  scannerActive = true;
-  scannerProcessing = false;
-
-  $("scannerBox").hidden = false;
-  $("scannerStatus").hidden = false;
-
-  $("scannerStatus").textContent =
-    "Memuat scanner kamera...";
 
   try {
     const ZXingBrowser = await import(
@@ -393,8 +373,6 @@ $("startScanner").onclick = async () => {
     const ZXing = await import(
       "https://esm.sh/@zxing/library@0.21.3?bundle"
     );
-
-    if (!scannerActive) return;
 
     const hints = new Map();
 
@@ -406,9 +384,7 @@ $("startScanner").onclick = async () => {
         ZXing.BarcodeFormat.UPC_A,
         ZXing.BarcodeFormat.UPC_E,
         ZXing.BarcodeFormat.CODE_128,
-        ZXing.BarcodeFormat.CODE_39,
-        ZXing.BarcodeFormat.ITF,
-        ZXing.BarcodeFormat.CODABAR
+        ZXing.BarcodeFormat.CODE_39
       ]
     );
 
@@ -423,41 +399,29 @@ $("startScanner").onclick = async () => {
         100
       );
 
-    const video = $("scannerVideo");
-
-    video.setAttribute("playsinline", "true");
-    video.setAttribute("autoplay", "true");
-    video.muted = true;
+    $("scannerBox").hidden = false;
+    $("scannerStatus").hidden = false;
 
     $("scannerStatus").textContent =
-      "Mengaktifkan kamera belakang...";
+      "Memulai pemindaian barcode...";
+
+    scannerActive = true;
 
     scannerControls =
       await barcodeReader.decodeFromVideoDevice(
         undefined,
-        video,
+        $("scannerVideo"),
         (result, error) => {
-
-          if (
-            !scannerActive ||
-            scannerProcessing ||
-            !result
-          ) return;
+          if (!scannerActive || !result) return;
 
           const code = result.getText();
 
           if (!/^\d{8,14}$/.test(code)) return;
 
-          scannerProcessing = true;
-
           $("barcode").value = code;
 
           $("barcode").dispatchEvent(
             new Event("input", { bubbles: true })
-          );
-
-          $("barcode").dispatchEvent(
-            new Event("change", { bubbles: true })
           );
 
           stopBarcodeScanner();
@@ -469,28 +433,11 @@ $("startScanner").onclick = async () => {
         }
       );
 
-    if (!scannerActive) {
-      stopBarcodeScanner();
-      return;
-    }
-
     $("scannerStatus").textContent =
       "Scanner aktif. Arahkan barcode ke kamera.";
 
   } catch (error) {
-
     scannerActive = false;
-
-    if (scannerControls) {
-      scannerControls.stop();
-      scannerControls = null;
-    }
-
-    if (barcodeReader) {
-      barcodeReader.reset();
-      barcodeReader = null;
-    }
-
     $("scannerBox").hidden = true;
 
     showStatus(
@@ -501,10 +448,8 @@ $("startScanner").onclick = async () => {
   }
 };
 
-
 function stopBarcodeScanner() {
   scannerActive = false;
-  scannerProcessing = false;
 
   if (scannerControls) {
     scannerControls.stop();
@@ -516,19 +461,8 @@ function stopBarcodeScanner() {
     barcodeReader = null;
   }
 
-  const video = $("scannerVideo");
-
-  if (video && video.srcObject) {
-    video.srcObject
-      .getTracks()
-      .forEach(track => track.stop());
-
-    video.srcObject = null;
-  }
-
   $("scannerBox").hidden = true;
 }
-
 
 $("stopScanner").onclick = () => {
   stopBarcodeScanner();
@@ -538,8 +472,7 @@ $("stopScanner").onclick = () => {
     "Kamera berhasil ditutup."
   );
 };
-     
- 
+   
 loadData();
 </script>
 </body>
