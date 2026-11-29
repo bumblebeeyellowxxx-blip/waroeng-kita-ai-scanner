@@ -221,25 +221,6 @@ $("export").onclick=()=>{
 let barcodeReader = null;
 let scannerControls = null;
 let scannerActive = false;
-$("startScanner").onclick = async () => {
-  alert("Tombol scanner berhasil ditekan!");
-  if (scannerActive) return;
-
-  const video = $("scannerVideo");
-
-  try {
-    $("scannerBox").hidden = false;
-    $("scannerStatus").hidden = false;
-    $("scannerStatus").textContent = "Memulai kamera...";
-
-    scannerActive = true;
-
-    const ZXingBrowser = await import(
-      "https://esm.sh/@zxing/browser@0.2.1?bundle"
-    );
-
-    const ZXing = await import(
-      "https://esm.sh/@zxing/library@0.21.3?bundle"
 
 $("startScanner").onclick = async () => {
   alert("Tombol scanner berhasil ditekan!");
