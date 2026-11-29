@@ -268,11 +268,33 @@ $("startScanner").onclick = async () => {
         100
       );
 
-    scannerControls =
-      await barcodeReader.decodeFromVideoDevice(
-        undefined,
-        video,
-        (result, error) => {
+    
+scannerControls =
+  await barcodeReader.decodeFromVideoDevice(
+    { facingMode: "environment" },
+    video,
+    (result, error) => {
+      if (!scannerActive || !result) return;
+
+      const code = result.getText().trim();
+
+      if (!/^\d{8,14}$/.test(code)) return;
+
+      $("barcode").value = code;
+
+      $("barcode").dispatchEvent(
+        new Event("input", { bubbles: true })
+      );
+
+      stopBarcodeScanner();
+
+      showStatus(
+        "scannerStatus",
+        "Barcode berhasil dibaca: " + code
+      );
+    }
+  );
+   
           if (!scannerActive || !result) return;
 
           const code = result.getText();
