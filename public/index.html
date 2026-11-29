@@ -215,13 +215,23 @@ $("export").onclick=()=>{
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="Waroeng_Kita_Produk.csv";document.body.appendChild(a);a.click();a.remove();URL.revokeObjectURL(url);
 };
 
-// BARCODE CAMERA SCANNER
+
+// BARCODE CAMERA SCANNER - OPTIMIZED
 let barcodeReader = null;
 let scannerControls = null;
 let scannerActive = false;
+let scannerProcessing = false;
 
 $("startScanner").onclick = async () => {
   if (scannerActive) return;
+
+  scannerActive = true;
+  scannerProcessing = false;
+
+  $("scannerBox").hidden = false;
+  $("scannerStatus").hidden = false;
+  $("scannerStatus").textContent =
+    "Menyiapkan kamera resolusi tinggi...";
 
   try {
     const ZXingBrowser = await import(
@@ -232,7 +242,10 @@ $("startScanner").onclick = async () => {
       "https://esm.sh/@zxing/library@0.21.3?bundle"
     );
 
+    if (!scannerActive) return;
+
     const hints = new Map();
+
     hints.set(
       ZXing.DecodeHintType.POSSIBLE_FORMATS,
       [
@@ -241,7 +254,9 @@ $("startScanner").onclick = async () => {
         ZXing.BarcodeFormat.UPC_A,
         ZXing.BarcodeFormat.UPC_E,
         ZXing.BarcodeFormat.CODE_128,
-        ZXing.BarcodeFormat.CODE_39
+        ZXing.BarcodeFormat.CODE_39,
+        ZXing.BarcodeFormat.ITF,
+        ZXing.BarcodeFormat.CODABAR
       ]
     );
 
@@ -253,30 +268,55 @@ $("startScanner").onclick = async () => {
     barcodeReader =
       new ZXingBrowser.BrowserMultiFormatReader(
         hints,
-        100
+        80
       );
 
-    $("scannerBox").hidden = false;
-    $("scannerStatus").hidden = false;
-    $("scannerStatus").textContent =
-      "Memulai pemindaian barcode...";
+    const constraints = {
+      audio: false,
+      video: {
+        facingMode: { ideal: "environment" },
+        width: { ideal: 1920 },
+        height: { ideal: 1080 },
+        frameRate: { ideal: 30, max: 60 }
+      }
+    };
 
-    scannerActive = true;
+    const video = $("scannerVideo");
+
+    video.setAttribute("playsinline", "true");
+    video.setAttribute("autoplay", "true");
+    video.muted = true;
+
+    $("scannerStatus").textContent =
+      "Mengaktifkan kamera belakang...";
 
     scannerControls =
-      await barcodeReader.decodeFromVideoDevice(
-        undefined,
-        $("scannerVideo"),
+      await barcodeReader.decodeFromConstraints(
+        constraints,
+        video,
         (result, error) => {
-          if (!scannerActive || !result) return;
+
+          if (
+            !scannerActive ||
+            scannerProcessing ||
+            !result
+          ) return;
 
           const code = result.getText();
 
+          // Fokus pada barcode produk numerik
           if (!/^\d{8,14}$/.test(code)) return;
 
+          scannerProcessing = true;
+
           $("barcode").value = code;
+
           $("barcode").dispatchEvent(
             new Event("input", { bubbles: true })
+          );
+
+          $("barcode").dispatchEvent(
+            new Event("change", { bubbles: true })
           );
 
           stopBarcodeScanner();
@@ -288,11 +328,47 @@ $("startScanner").onclick = async () => {
         }
       );
 
+    if (!scannerActive) {
+      stopBarcodeScanner();
+      return;
+    }
+
+    // Optimasi autofocus jika didukung perangkat
+    try {
+      const stream = video.srcObject;
+      const track = stream?.getVideoTracks()[0];
+      const capabilities = track?.getCapabilities();
+
+      if (
+        capabilities?.focusMode?.includes("continuous")
+      ) {
+        await track.applyConstraints({
+          advanced: [
+            { focusMode: "continuous" }
+          ]
+        });
+      }
+    } catch (focusError) {
+      // Kamera tetap berjalan jika autofocus
+      // manual tidak didukung browser.
+    }
+
     $("scannerStatus").textContent =
       "Scanner aktif. Arahkan barcode ke kamera.";
 
   } catch (error) {
     scannerActive = false;
+
+    if (scannerControls) {
+      scannerControls.stop();
+      scannerControls = null;
+    }
+
+    if (barcodeReader) {
+      barcodeReader.reset();
+      barcodeReader = null;
+    }
+
     $("scannerBox").hidden = true;
 
     showStatus(
@@ -303,8 +379,10 @@ $("startScanner").onclick = async () => {
   }
 };
 
+
 function stopBarcodeScanner() {
   scannerActive = false;
+  scannerProcessing = false;
 
   if (scannerControls) {
     scannerControls.stop();
@@ -316,13 +394,29 @@ function stopBarcodeScanner() {
     barcodeReader = null;
   }
 
+  const video = $("scannerVideo");
+
+  if (video && video.srcObject) {
+    video.srcObject
+      .getTracks()
+      .forEach(track => track.stop());
+
+    video.srcObject = null;
+  }
+
   $("scannerBox").hidden = true;
 }
 
+
 $("stopScanner").onclick = () => {
   stopBarcodeScanner();
-  showStatus("scannerStatus", "Kamera berhasil ditutup.");
+
+  showStatus(
+    "scannerStatus",
+    "Kamera berhasil ditutup."
+  );
 };
+ 
  
 loadData();
 </script>
